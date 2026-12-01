@@ -17,6 +17,12 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 10
+    # eslint-plugin-react 7 supports ESLint 9 only; upgrade the toolchain together.
+    ignore:
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
     labels:
       - "dependencies"
       - "typescript"

@@ -101,12 +101,12 @@ If `user.email` is unset, empty, or fake — **stop, fix it, then proceed**.
 - Never leave the ruleset disabled overnight.
 
 ### 3.6 React Router npm override (GHSA-qwww-vcr4-c8h2)
-- `frontend/package.json` hat einen npm override: `"overrides": { "react-router": "8.3.0" }`
-- **Nicht entfernen** bis `react-router-dom` eine v8-Version released (aktuell 7.18.1).
-- Der override erzwingt `react-router@8.3.0` (patched gegen RSC Mode CSRF Bypass).
+- `frontend/package.json` hat einen npm override: `"overrides": { "react-router": "8.5.3" }`
+- **Nicht entfernen** bis `react-router-dom` eine v8-Version released (aktuell 7.18.7).
+- Der override erzwingt `react-router@8.5.3`: 8.3.0 behebt den früheren RSC Mode CSRF Bypass, ist aber von den neuen SSR-DoS-, turbo-stream- und Meta-Refresh-XSS-Advisories betroffen. Für diesen 8.x-Zweig ist mindestens 8.5.1 erforderlich; bei jedem Bump das Lockfile regenerieren und Frontend-Tests/Build prüfen.
 - React/React DOM `19.3.1` erfüllen seit 2026-11-03 die Peer-Anforderung `>=19.2.7`; die frühere Warnung mit React 18 ist behoben. Build + Tests passen.
 - Für den bisherigen Recharts-2-Zweig mit React 19 muss Recharts 2.15.x ein passendes `react-is` verwenden: `overrides.recharts.react-is = "19.3.1"`. Bei jedem React-Update gemeinsam prüfen/aktualisieren. Der echte, ungemockte Chart-Test `RechartsCompatibility.test.tsx` muss direkte und Fragment-Kinder rendern; vorhandene Chart-Mocks erkennen diesen Versionsfehler nicht.
-- Wenn `react-router-dom@8.x` verfügbar wird: upgrade auf `react-router-dom@8.3.0+` und override entfernen.
+- Wenn `react-router-dom@8.x` verfügbar wird: kompatibles gepatchtes Paar prüfen und erst dann den override entfernen.
 
 ### 3.7 Backend-Tests brauchen `pino-pretty` (devDependency) — CI muss grün bleiben
 - `backend/src/utils/logger.ts` setzt für `NODE_ENV !== 'production'` einen pino-Transport auf `pino-pretty`. pino löst das Transport-Ziel **beim Import** auf — fehlt `pino-pretty`, scheitern **27 von 38** Jest-Suites mit `unable to determine transport target for "pino-pretty"` (2026-09-29 beim Prüfen von Dependabot-PR #28 aufgefallen).
@@ -129,7 +129,8 @@ If `user.email` is unset, empty, or fake — **stop, fix it, then proceed**.
 ### 3.9 `npm run lint` muss laufen (Flat Config, Prettier besitzt die Formatierung)
 
 - Seit **2026-10-27** nutzen beide Pakete **Flat Config** (`backend/eslint.config.js`, `frontend/eslint.config.js`); die `.eslintrc.json` sind gelöscht. Grund: ESLint 9 deprecatet eslintrc, ESLint 10 liest es **gar nicht mehr** — die alten Dateien wären beim nächsten Major still wirkungslos geworden.
-- **Backend: ESLint 10.13.0** (`@eslint/js@10`, `typescript-eslint@8.72`). **Frontend: ESLint 9.39.5.** Das ist kein Versehen: `eslint-plugin-react` 7.37.5 deklariert `peerDependencies.eslint: "^3 || … || ^9.7"` — **keine** veröffentlichte Version unterstützt ESLint 10. Frontend-ESLint **nicht** einzeln auf 10 heben (Dependabot #70/#48 bleiben deshalb offen); erst wenn das React-Plugin nachzieht, beide zusammen bumpen.
+- **Backend: ESLint 10.16.0** (`@eslint/js@10`, `typescript-eslint@8.74`). **Frontend: ESLint 9.39.5.** Das ist kein Versehen: `eslint-plugin-react` 7.37.5 deklariert `peerDependencies.eslint: "^3 || … || ^9.7"` — **keine** veröffentlichte Version unterstützt ESLint 10. Frontend-ESLint **nicht** einzeln auf 10 heben; erst wenn das React-Plugin nachzieht, beide zusammen bumpen.
+- `.github/dependabot.yml` ignoriert deshalb Major-Version-Updates für `eslint` und `@eslint/js` ausschließlich im Frontend. Diese beiden Regeln gemeinsam entfernen, sobald das React-Plugin den neuen Major unterstützt; Backend- und sonstige Updates bleiben aktiv.
 - `typescript-eslint` (Meta-Paket) ersetzt `@typescript-eslint/parser` + `-eslint-plugin`; beide Pakete sind aus den devDependencies entfernt (bleiben transitiv).
 - Frontend TypeScript 7 runs via the `typescript-native` npm alias and explicit `npm run type-check`; canonical TypeScript 6 is retained for the linter API. Never replace that script with bare `tsc` (both packages export the same binary name). `npm run build` includes the explicit TypeScript 7 check.
 - **Keine Style-Regeln in ESLint:** `eslint-config-prettier/flat` schaltet alle stilistischen Regeln ab — Formatierung macht `prettier`. ESLint prüft nur Korrektheit.
@@ -7319,3 +7320,10 @@ Related secret-safety CI changes: [wolfini_de_web](https://github.com/haraldweis
   valid Babel 7 tree; sqlite3 rebuilt, strict type-check, lint (3 existing
   warnings), 39 suites / 315 tests, and build pass on Node 24. The existing Jest
   open-handle warning remains. No production change in this preparation step.
+
+### 2026-12-01 — Dependency security repair
+
+- Merged the reviewed cross-spawn 7.1.2 updates and compatible backend lint/tooling updates. Scraper Node types were separately type-checked and all 5 scraper tests passed because the normal CI does not cover that package.
+- Updated the retained React Router override from vulnerable 8.3.0 to 8.5.3 and regenerated the frontend lockfile. Raised the scoped modern-glob floor to 14.0.6; the backend lockfile resolves 14.0.7 with Jest 30.5.2 retained.
+- Held frontend ESLint and @eslint/js major version updates together in Dependabot until eslint-plugin-react supports the next major. Repeated rebase/recreate cannot fix the existing peer conflict.
+- Clean installs, both type-checks/lints/builds, 126 frontend tests and 315 backend tests passed; both npm audits report zero vulnerabilities. Existing lint/chunk-size/Jest-open-handle warnings remain. Runtime regeneration is recorded separately after deployment verification.

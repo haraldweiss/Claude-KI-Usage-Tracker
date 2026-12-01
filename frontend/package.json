@@ -47,7 +47,7 @@
     "typescript-native": "npm:typescript@^7.0.2"
   },
   "overrides": {
-    "react-router": "8.3.0",
+    "react-router": "8.5.3",
     "js-yaml": ">= 4.3.2",
     "minimatch@>=9": "^11.0.2",
     "recharts": {

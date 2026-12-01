@@ -778,6 +778,15 @@ The frontend uses paired React/React DOM 19 and Vitest/UI 5. Recharts 3.10.1 is 
 
 The follow-redirects advisory is patched. As of 17 November, the frontend production audit is clean; backend production dependencies have 5 propagated high findings from the unpatched picomatch advisory. Full development audits still report minimatch in legacy lint/packaging consumers and unpatched deepmerge in backend Jest configuration. Scoped modern minimatch/glob overrides are tested; forcing minimatch 11 into consumers that call the old default function would break them. See AGENTS.md's 3 November handoff for exact limits and verification.
 
+### Dependency security maintenance (1 December 2026)
+
+Keep the frontend React Router override on the patched 8.x branch (currently 8.5.3;
+the December advisories require at least 8.5.1) and regenerate its lockfile when
+changing the pin. The backend's scoped modern-glob override starts at 14.0.6;
+the refreshed lockfile resolves 14.0.7 without downgrading Jest. Frontend ESLint
+and `@eslint/js` major updates are held together in Dependabot until
+`eslint-plugin-react` supports ESLint 10; compatible updates continue normally.
+
 ### Dependabot maintenance (10 November 2026)
 
 Reviewed checkout 7.0.1, backend Helmet type definitions 4.0.0 and frontend jsdom

@@ -835,3 +835,5 @@ TypeScript 7.0.2 via `npm run type-check`; ESLint uses its supported TypeScript
 audits may report picomatch GHSA-fc5q-39xc-vjpf (all releases through 4.0.7,
 no published patch); do not apply incompatible major overrides or npm audit's
 suggested toolchain downgrades. Frontend production audit is clean; backend production audit reports 5 propagated high findings from that same picomatch advisory.
+
+Dependency maintenance: [2 December 2026 candidate evidence](docs/security-maintenance-2026-12-02.md).

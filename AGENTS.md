@@ -7327,3 +7327,8 @@ Related secret-safety CI changes: [wolfini_de_web](https://github.com/haraldweis
 - Updated the retained React Router override from vulnerable 8.3.0 to 8.5.3 and regenerated the frontend lockfile. Raised the scoped modern-glob floor to 14.0.6; the backend lockfile resolves 14.0.7 with Jest 30.5.2 retained.
 - Held frontend ESLint and @eslint/js major version updates together in Dependabot until eslint-plugin-react supports the next major. Repeated rebase/recreate cannot fix the existing peer conflict.
 - Clean installs, both type-checks/lints/builds, 126 frontend tests and 315 backend tests passed; both npm audits report zero vulnerabilities. Existing lint/chunk-size/Jest-open-handle warnings remain. Runtime regeneration is recorded separately after deployment verification.
+
+### 2026-12-02 — Prepared dependency security follow-up
+
+See `docs/security-maintenance-2026-12-02.md` for exact candidate versions,
+validation, regeneration decisions and any upstream compatibility hold.

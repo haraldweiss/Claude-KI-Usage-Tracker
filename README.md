@@ -84,7 +84,7 @@ The official Usage/Cost API requires an Admin Key (organization-level credential
 - **Chrome / Chromium / Brave / Edge / Opera**: for the browser extension (MV3).
 - **Firefox**: for the Firefox extension (MV2, `extension-firefox/`).
 - **Pale Moon**: for the Pale Moon extension (XUL/UXP, `extension-palemoon/`).
-- **SQLite**: comes with the `sqlite3` npm dependency, no system install needed.
+- **SQLite**: the pinned `better-sqlite3` dependency includes native binaries for supported platforms. On the VPS, a regular `npm ci` installs the Linux ARM64 binary.
 
 ---
 
@@ -420,7 +420,7 @@ Der Production-Backend läuft auf der **oracle-vm** als Docker-Container (`ki-us
 | **Apache vHost** | `/etc/httpd/conf.d/ki-usage-tracker.wolfinisoftware.de.conf` | ProxyPass `/api/` → `127.0.0.1:3001` |
 | **Server-Scraper** | `/opt/ki-usage-tracker/server-scraper/` | Playwright, systemd-Timer `ki-usage-scraper.timer` |
 
-**SQLite-Härtung (2026-09-29):** `database/sqlite.ts::applyConnectionPragmas()` setzt pro Verbindung `journal_mode=WAL`, `busy_timeout=10000` und `synchronous=NORMAL` (plus `foreign_keys=ON`). Das ist Absicht: node-sqlite3-Defaults sind `journal_mode=delete` + Busy-Timeout **0**, und dieselbe Datei wird von **zwei** Prozessen geschrieben (API-Container + Host-Agent `benchmark/agent.js`, beide UID 1000) — ohne die Pragmas blockiert ein Leser alle Schreiber und der zweite Schreiber verliert seinen Request mit `SQLITE_BUSY`. Beim Start loggt der Service `[db] journal_mode=wal busy_timeout=10000 synchronous=NORMAL`; fehlt die Zeile, läuft ein alter Build.
+**SQLite connection.** A dedicated worker opens the existing database at `DATABASE_PATH` and applies `journal_mode=WAL`, `busy_timeout=10000`, `synchronous=NORMAL`, and `foreign_keys=ON`. The async query helpers keep the HTTP event loop available while SQLite waits for a competing writer. At startup, look for `[db] journal_mode=wal busy_timeout=10000 synchronous=NORMAL`. Benchmark result batches are saved as a single transaction.
 
 **Deploy ohne Repo-Drift (Hotfix-Pfad, 2026-09-29):** Auf der VM liegt unter `/opt/ki-usage-tracker/backend/` nur der **kompilierte** `dist/` (kein `src/`, kein `Dockerfile`) — ein „echter" Rebuild würde also die gesamte Drift zwischen Repo-`main` und dem laufenden Image (Juni) mitdeployen. Für einen gezielten Fix deshalb:
 
@@ -675,7 +675,7 @@ A systematic code review was performed in May 2026, fixing the following issues:
 | Multiple backend watcher zombies | `./status.sh` shows them; `./stop.sh` cleans them up. |
 | "No data" in dashboard | Trigger a sync manually from the extension popup or the service-worker console. Check `chrome://extensions` → service worker for errors. |
 | ❌ Claude.ai sync error | Make sure you are **logged into claude.ai** in the browser. If a new tab is needed, the scraper opens one as an active tab — Cloudflare blocks hidden/background tabs. Check the service-worker console for `[autoSync] executeScript fehlgeschlagen, Tab-URL:` to see where the tab actually landed. |
-| `sqlite3` GLIBC error on VPS | The pre-built binary needs glibc ≥ 2.38; on Rocky 9 run `npm rebuild sqlite3 --build-from-source` once. |
+| SQLite native binding fails to load | Run `npm ci` inside the target container on its own architecture, then check the `[db]` startup log. Use glibc 2.34 or newer with the bundled Linux glibc binary. |
 | 401 on every API call | Extension popup → "⚙️ Verbindung" → paste the API Token from Settings → API Token and Save. The extension authenticates with `Authorization: Bearer <token>`; it does not share cookies with the browser. |
 | Frontend shows port 3000 in error message | Stale build — re-run `npm run build` and Cmd+Shift+R in the browser to bust the bundle cache. |
 | Models tab shows 0,00 across the board | Expected. The three scrape sources don't carry per-message tokens; the per-key table below shows the real numbers. |

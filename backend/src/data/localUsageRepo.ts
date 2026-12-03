@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // © 2026 Harald Weiss
-// DB helpers for the local-LLM-tracking feature. Wraps node-sqlite3 via the
-// shared runQuery/getQuery/allQuery helpers from database/sqlite.ts.
+// DB helpers for the local-LLM-tracking feature.
 import { runQuery, getQuery, allQuery } from '../database/sqlite.js';
 
 export interface ProviderServiceConfigRow {

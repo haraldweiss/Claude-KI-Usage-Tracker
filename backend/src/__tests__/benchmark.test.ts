@@ -7,7 +7,7 @@ process.env.DATABASE_PATH = ':memory:';
 process.env.NODE_ENV = 'production';
 
 const { createApp } = await import('../app.js');
-const { initDatabase, runQuery } = await import('../database/sqlite.js');
+const { initDatabase, closeDatabase, runQuery } = await import('../database/sqlite.js');
 const { createSession } = await import('../services/authService.js');
 
 const app = createApp();
@@ -28,6 +28,8 @@ const SAMPLE_PAYLOAD = {
   ],
 };
 
+afterAll(closeDatabase);
+
 beforeAll(async () => {
   await initDatabase();
   await runQuery(`INSERT OR IGNORE INTO users (id, email) VALUES (99, 'bench-test@x.com')`);
@@ -47,6 +49,46 @@ describe('POST /api/benchmarks', () => {
       .set('Cookie', sessionCookie)
       .send({ run_id: 'x' });
     expect(res.status).toBe(400);
+  });
+
+  it('keeps simultaneous runs and the rollback of a failed batch independent', async () => {
+    const post = (payload: object) =>
+      request(app).post('/api/benchmarks').set('Cookie', sessionCookie).send(payload);
+    const goodRun = { ...SAMPLE_PAYLOAD, run_id: 'concurrent-good' };
+    const failedRun = {
+      ...SAMPLE_PAYLOAD,
+      run_id: 'concurrent-failed',
+      results: [
+        ...Array.from({ length: 100 }, () => SAMPLE_PAYLOAD.results[0]),
+        { category: null },
+      ],
+    };
+
+    await runQuery(
+      "INSERT INTO benchmark_triggers (machine_name, run_id, status) VALUES ('Test', ?, 'running')",
+      [goodRun.run_id]
+    );
+    await runQuery(
+      "INSERT INTO benchmark_triggers (machine_name, run_id, status) VALUES ('Test', ?, 'running')",
+      [failedRun.run_id]
+    );
+
+    const [failed, good] = await Promise.all([post(failedRun), post(goodRun)]);
+    expect(failed.status).toBe(500);
+    expect(good.status).toBe(201);
+
+    const { allQuery } = await import('../database/sqlite.js');
+    expect(await allQuery(
+      'SELECT run_id, COUNT(*) AS count FROM benchmark_runs WHERE run_id IN (?, ?) GROUP BY run_id',
+      [failedRun.run_id, goodRun.run_id]
+    )).toEqual([{ run_id: goodRun.run_id, count: goodRun.results.length }]);
+    expect(await allQuery(
+      'SELECT run_id, status FROM benchmark_triggers WHERE run_id IN (?, ?) ORDER BY run_id',
+      [failedRun.run_id, goodRun.run_id]
+    )).toEqual([
+      { run_id: failedRun.run_id, status: 'running' },
+      { run_id: goodRun.run_id, status: 'done' },
+    ]);
   });
 
   it('returns 201 with valid payload', async () => {

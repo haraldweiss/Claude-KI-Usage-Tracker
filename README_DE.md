@@ -51,9 +51,9 @@ Die offizielle Usage/Cost-API erfordert einen Admin-Key (Organization-Level-Cred
 
 ## 📋 Voraussetzungen
 
-- **Node.js**: 20 LTS oder neuer (auf dem VPS läuft 22.x).
+- **Node.js**: Node 22 LTS ab 22.22.2 oder Node 24 LTS ab 24.15.0 (auf dem VPS läuft 22.x).
 - **Chrome / Chromium / Brave**: für die Browser-Extension.
-- **SQLite**: Kommt mit der `sqlite3`-npm-Dependency, kein System-Install nötig.
+- **SQLite**: Die festgelegte Version von `better-sqlite3` enthält native Binärdateien für unterstützte Plattformen. Auf dem VPS installiert `npm ci` die Linux-ARM64-Datei. Ein eigener Worker greift auf die bestehende Datenbank zu. Die API bleibt erreichbar, wenn SQLite auf eine Schreibsperre wartet.
 
 ---
 
@@ -220,7 +220,7 @@ Alle Verbindungs-Settings leben in `chrome.storage.local` und werden über das "
 | Port 3000 schon belegt | `./stop.sh` (killt sowohl port-bound- als auch stale nodemon/vite-Prozesse), dann `./start.sh`. |
 | Mehrere nodemon-Zombies | `./status.sh` zeigt sie; `./stop.sh` räumt auf. |
 | "Keine Daten" im Dashboard | Sync manuell triggern aus dem Extension-Popup oder der Service-Worker-Konsole. `chrome://extensions` → Service Worker prüfen auf Errors. |
-| `sqlite3` GLIBC-Error auf VPS | Die pre-built Binary braucht glibc ≥ 2.38; auf Rocky 9 einmalig `npm rebuild sqlite3 --build-from-source`. |
+| Native SQLite-Binärdatei lässt sich nicht laden | `npm ci` im Zielcontainer auf seiner eigenen Architektur ausführen und danach die `[db]`-Zeile im Startprotokoll prüfen. Die gebündelte Linux-glibc-Datei benötigt glibc ab 2.34. |
 | 401 bei jedem API-Call | Extension-Popup → "⚙️ Verbindung" → passende Basic-Auth-Credentials eingeben und speichern. Die Extension teilt keine Cookies mit dem Browser; Credentials müssen im Popup gesetzt werden. |
 | Frontend zeigt Port 3000 in Error-Message | Stale Build — `npm run build` neu ausführen und Cmd+Shift+R im Browser drücken, um den Bundle-Cache zu busten. |
 | Modelle-Tab zeigt überall 0,00 | Erwartet. Die drei Scrape-Quellen tragen keine Per-Message-Tokens; die Per-Key-Tabelle darunter zeigt die echten Zahlen. |

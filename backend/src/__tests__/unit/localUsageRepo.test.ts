@@ -3,7 +3,7 @@
 // Set DATABASE_PATH BEFORE importing anything that touches sqlite.ts.
 process.env.DATABASE_PATH = ':memory:';
 
-const { initDatabase, runQuery } = await import('../../database/sqlite.js');
+const { initDatabase, closeDatabase, runQuery } = await import('../../database/sqlite.js');
 const {
   upsertProviderServiceConfig,
   getProviderServiceConfig,
@@ -13,6 +13,8 @@ const {
   updateSyncStatus,
   addProviderUserId,
 } = await import('../../data/localUsageRepo.js');
+
+afterAll(closeDatabase);
 
 beforeAll(async () => {
   await initDatabase();

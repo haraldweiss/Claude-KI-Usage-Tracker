@@ -9,11 +9,13 @@ jest.unstable_mockModule('../../utils/secretCrypto.js', () => ({
 
 process.env.DATABASE_PATH = ':memory:';
 
-const { initDatabase, runQuery } = await import('../../database/sqlite.js');
+const { initDatabase, closeDatabase, runQuery } = await import('../../database/sqlite.js');
 const { upsertModelProsCons } = await import('../../data/modelProsConsRepo.js');
 const { recommendModel } = await import('../../services/modelRecommendationService.js');
 
 let fetchMock: jest.Mock;
+
+afterAll(closeDatabase);
 
 beforeAll(async () => {
   await initDatabase();

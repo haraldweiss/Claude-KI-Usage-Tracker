@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // © 2026 Harald Weiss
 process.env.DATABASE_PATH = ':memory:';
-const { initDatabase, runQuery, getQuery, allQuery } = await import('../../database/sqlite.js');
+const { initDatabase, closeDatabase, runQuery, getQuery, allQuery } = await import('../../database/sqlite.js');
 const { getCurrentPlan } = await import('../../services/planScheduleService.js');
+
+afterAll(closeDatabase);
 
 beforeAll(async () => {
   await initDatabase();

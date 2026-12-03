@@ -17,10 +17,12 @@ process.env.NODE_ENV = 'test';
 process.env.COOKIE_PATH = '/';
 
 const { createApp } = await import('../../app.js');
-const { initDatabase, runQuery } = await import('../../database/sqlite.js');
+const { initDatabase, closeDatabase, runQuery } = await import('../../database/sqlite.js');
 const { createSession } = await import('../../services/authService.js');
 
 const app = createApp();
+
+afterAll(closeDatabase);
 
 beforeAll(async () => {
   await initDatabase();

@@ -5,13 +5,15 @@
 // handler in usageController: the seed fallback, the USD→EUR upsert, and the
 // manual-edit guard. Cost math is user-trust-critical (AGENTS.md §3.3).
 process.env.DATABASE_PATH = ':memory:';
-const { initDatabase, runQuery, getQuery } = await import('../../database/sqlite.js');
+const { initDatabase, closeDatabase, runQuery, getQuery } = await import('../../database/sqlite.js');
 const { seedPlanPricingIfEmpty, getPlanPrice, updatePlanPrice } = await import(
   '../../services/planPricingService.js'
 );
 const { convertUsdToEur } = await import('../../services/exchangeRateService.js');
 
 const ZAI_PLAN = 'GLM Coding Lite-Monthly Plan';
+
+afterAll(closeDatabase);
 
 beforeAll(async () => {
   await initDatabase();

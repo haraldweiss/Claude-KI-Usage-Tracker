@@ -5,7 +5,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, jest } from '@j
 process.env.DATABASE_PATH = ':memory:';
 process.env.SECRETS_KEY = Buffer.alloc(32, 7).toString('base64');
 
-const { initDatabase, runQuery } = await import('../../database/sqlite.js');
+const { initDatabase, closeDatabase, runQuery } = await import('../../database/sqlite.js');
 const {
   upsertProviderServiceConfig,
   insertEventIfNew,
@@ -27,6 +27,8 @@ function makeEvent(id: number, ts: string) {
     origin_app: null, status: 'success', error_message: null,
   };
 }
+
+afterAll(closeDatabase);
 
 beforeAll(async () => {
   await initDatabase();

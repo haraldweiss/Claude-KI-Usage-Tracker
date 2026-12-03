@@ -6,13 +6,15 @@ import request from 'supertest';
 import { describe, it, expect, beforeAll, beforeEach } from '@jest/globals';
 import type { Request, Response, NextFunction } from 'express';
 
-const { initDatabase, runQuery } = await import('../../database/sqlite.js');
+const { initDatabase, closeDatabase, runQuery } = await import('../../database/sqlite.js');
 const {
   getPlanHistory: getPlanHistoryHandler,
   getPlanPending,
   postPlanSchedule,
   deletePlanSchedule,
 } = await import('../../controllers/accountController.js');
+
+afterAll(closeDatabase);
 
 beforeAll(async () => {
   await initDatabase();

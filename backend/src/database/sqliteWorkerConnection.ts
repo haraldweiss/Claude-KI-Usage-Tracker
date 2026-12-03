@@ -10,15 +10,19 @@ interface PendingRequest {
 
 function encodeParameter(value: unknown): SqliteParameter {
   if (typeof value === 'string') return value;
+  if (typeof value === 'bigint') return value;
   // sqlite3 bound signed 32-bit JS numbers (including booleans) as INTEGER
   // and other numbers as REAL. better-sqlite3 binds JS numbers as REAL.
   if (typeof value === 'number') return (value | 0) === value ? BigInt(value) : value;
   if (typeof value === 'boolean') return value ? 1n : 0n;
   if (Buffer.isBuffer(value)) return value;
+  if (ArrayBuffer.isView(value)) {
+    return Buffer.from(value.buffer, value.byteOffset, value.byteLength);
+  }
   if (value instanceof Date) return value.getTime();
-  if (value instanceof RegExp) return value.toString();
-  if (typeof value === 'object' && value !== null) return '[object Object]';
-  return null;
+  if (value === undefined || value === null) return null;
+  // sqlite3 rejected unsupported values instead of silently storing text.
+  throw new TypeError(`Unsupported SQLite parameter type: ${Object.prototype.toString.call(value)}`);
 }
 
 function encodeParameters(params: unknown[]): SqliteParameter[] {

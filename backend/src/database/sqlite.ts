@@ -36,6 +36,8 @@ export async function initDatabase(): Promise<void> {
   initialization ??= initializeSchema(database).catch(async (error: unknown) => {
     // Report the original startup failure, even if worker teardown also fails.
     await database.close().catch(() => undefined);
+    if (connection === database) connection = undefined;
+    initialization = undefined;
     throw error;
   });
   return initialization;

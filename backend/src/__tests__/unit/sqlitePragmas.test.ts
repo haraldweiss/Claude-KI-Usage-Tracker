@@ -77,6 +77,14 @@ describe('SQLite connection', () => {
     expect(await runQuery('UPDATE binding_fixture SET a = 1 WHERE id = 999')).toEqual({ lastID: 17, changes: 0 });
     expect(await getQuery('SELECT * FROM binding_fixture WHERE id = 999')).toBeUndefined();
     expect(await allQuery('SELECT * FROM binding_fixture WHERE id = 999')).toEqual([]);
+
+    // BigInt stays numeric; unsupported objects fail loudly instead of being
+    // coerced to text.
+    await runQuery('UPDATE binding_fixture SET b = ? WHERE id = 17', [10n]);
+    expect(await getQuery('SELECT b, typeof(b) AS type FROM binding_fixture WHERE id = 17'))
+      .toEqual({ b: 10, type: 'integer' });
+    await expect(runQuery('SELECT ? AS value', [{ nested: true }]))
+      .rejects.toThrow('Unsupported SQLite parameter type');
   });
 
   it('keeps HTTP health responsive while a second connection holds the write lock', async () => {

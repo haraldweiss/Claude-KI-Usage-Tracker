@@ -244,12 +244,21 @@ async function start(): Promise<void> {
   }
 }
 
-// Graceful shutdown
-process.on('SIGINT', async () => {
-  logger.info('Shutting down...');
-  await closeDatabase();
+// Graceful shutdown (Docker sends SIGTERM; Ctrl-C sends SIGINT).
+let shuttingDown = false;
+async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info(`Shutting down (${signal})...`);
+  try {
+    await closeDatabase();
+  } catch (error) {
+    logger.error({ err: error }, 'Failed to close database during shutdown');
+  }
   process.exit(0);
-});
+}
+process.on('SIGINT', () => { void shutdown('SIGINT'); });
+process.on('SIGTERM', () => { void shutdown('SIGTERM'); });
 
 // Uncaught Exception Handler
 process.on('uncaughtException', (err: Error) => {

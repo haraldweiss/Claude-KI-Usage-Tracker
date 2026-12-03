@@ -12,6 +12,7 @@ const DB_PATH = process.env.DATABASE_PATH || path.join(__dirname, '../../databas
 
 let connection: SqliteWorkerConnection | undefined;
 let initialization: Promise<void> | undefined;
+let initializationFailure: Error | undefined;
 let closing: Promise<void> | undefined;
 let closed = false;
 
@@ -33,8 +34,10 @@ export async function initDatabase(): Promise<void> {
 
   const database = getConnection();
   closed = false;
+  initializationFailure = undefined;
   initialization ??= initializeSchema(database).catch(async (error: unknown) => {
     // Report the original startup failure, even if worker teardown also fails.
+    initializationFailure = error instanceof Error ? error : new Error(String(error));
     await database.close().catch(() => undefined);
     if (connection === database) connection = undefined;
     initialization = undefined;
@@ -479,6 +482,8 @@ async function addMissingColumns(
 async function query<T>(execute: (database: SqliteWorkerConnection) => Promise<T>): Promise<T> {
   if (closing) throw new Error('SQLite connection is closing');
   if (closed) throw new Error('SQLite connection is closed');
+  // Do not lazily open a fresh, un-migrated worker after a failed startup.
+  if (initializationFailure) throw initializationFailure;
 
   const database = getConnection();
   if (initialization) await initialization;

@@ -84,7 +84,7 @@ The official Usage/Cost API requires an Admin Key (organization-level credential
 - **Chrome / Chromium / Brave / Edge / Opera**: for the browser extension (MV3).
 - **Firefox**: for the Firefox extension (MV2, `extension-firefox/`).
 - **Pale Moon**: for the Pale Moon extension (XUL/UXP, `extension-palemoon/`).
-- **SQLite**: the pinned `better-sqlite3` dependency includes native binaries for supported platforms. On the VPS, a regular `npm ci` installs the Linux ARM64 binary.
+- **SQLite**: the pinned `better-sqlite3` dependency includes native binaries for supported platforms. The container image installs with `npm ci --ignore-scripts` because npm 10/11 otherwise force an unnecessary node-gyp rebuild, then verifies the bundled prebuilds load.
 
 ---
 

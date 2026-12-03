@@ -10,10 +10,16 @@
 FROM docker.io/library/node:22-bookworm-slim AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+# npm 10/11 still invoke node-gyp for better-sqlite3 during `npm ci` even
+# though the package ships prebuilt binaries and sets gypfile:false. The slim
+# builder has no Python/compiler, so skip lifecycle scripts and use the
+# bundled prebuilds. The smoke check below fails the build if they cannot load.
+RUN npm ci --ignore-scripts
 COPY tsconfig.json ./
 COPY src ./src
-RUN npm run build && npm prune --omit=dev
+RUN npm run build && npm prune --omit=dev \
+  && node -e "require('better-sqlite3')(':memory:').prepare('select 1').get()" \
+  && node -e "require('bcrypt').hashSync('x', 4)"
 
 # ─── Stage 2: runtime ───
 FROM docker.io/library/node:22-bookworm-slim

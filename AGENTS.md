@@ -67,7 +67,7 @@ If `user.email` is unset, empty, or fake — **stop, fix it, then proceed**.
 ### 3.1 Port / process / log
 - Backend runs on **port 3001** (not 3000 — past confusion lost 30 min of debugging).
 - Logs live in `/var/log/claudetracker-backend.log` (not journal).
-- Run `npm ci` on the target architecture. The pinned `better-sqlite3` release ships native binaries, including Linux ARM64 for the Debian Bookworm runtime.
+- Run dependency installs on the target architecture. The pinned `better-sqlite3` release ships native binaries, including Linux ARM64 for the Debian Bookworm runtime. npm 10/11 still attempt a node-gyp rebuild during `npm ci`; container builds without a compiler must use `npm ci --ignore-scripts` and verify the prebuilds load (the Dockerfile does both).
 
 ### 3.2 Scraper resilience
 - Extension scrapers in `extension/background-scraper-*.js` are **best-effort**: claude.ai and opencode.ai layouts change without warning. When they break:
@@ -7335,6 +7335,7 @@ validation, regeneration decisions and any upstream compatibility hold.
 ### 2026-12-03 — SQLite dependency migration
 
 - Replaced archived `sqlite3` with `better-sqlite3@13.2.0`, removing its Node-gyp and tar dependency chain. The Docker build uses the bundled native binary. Keep this release pinned until a replacement has passed the ARM64 runtime, current-database and rollback checks.
+- npm 10/11 ignores `better-sqlite3`'s `gypfile:false` during `npm ci` and runs node-gyp anyway. The slim builder has no compiler, so it installs with `--ignore-scripts` and then requires the SQLite and bcrypt prebuilds as a build-time smoke check. A plain `npm ci` on a machine with build tools compiles instead and does not exercise the shipped prebuild path.
 - The database worker preserves the file format and application SQL. Two usage indexes now run after their existing column additions so startup also works on older databases. Parallel startup calls share the migration run. Concurrent benchmark requests use independent transactions and roll back failed batches.
 - Verified locally on Node 22.23.5 and npm 10.9.4: 321 backend, 126 frontend, and 5 scraper tests passed. Full and production npm audits for all three packages reported zero vulnerabilities. The compiled backend passed health, auth rejection, file integrity, graceful SIGINT, and startup-failure checks.
 - The storage and lifecycle tests use synthetic databases. Production upgrades should first verify integrity and opening a private backup with both current and previous builds. Preserve the existing database and rollback image during cutover.

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // © 2026 Harald Weiss
 import type { Request, Response } from 'express';
-import getDb from '../database/sqlite.js';
-import { runQuery, allQuery } from '../database/sqlite.js';
+import { runQuery, allQuery, runTransaction } from '../database/sqlite.js';
 import logger from '../utils/logger.js';
 
 interface BenchmarkResultRow {
@@ -38,35 +37,18 @@ export async function postBenchmarkRun(req: Request, res: Response): Promise<voi
       return;
     }
 
-    const db = getDb();
     const stmt = `
       INSERT INTO benchmark_runs
         (run_id, machine_name, model_name, mode, category, score, tasks_total, tasks_passed, raw_results)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
-    await new Promise<void>((resolve, reject) => {
-      db.run('BEGIN', (err: Error | null) => (err ? reject(err) : resolve()));
-    });
-
-    try {
-      for (const row of results) {
-        await runQuery(stmt, [
-          run_id, machine_name, model_name, mode,
-          row.category, row.score ?? null,
-          row.tasks_total ?? null, row.tasks_passed ?? null,
-          typeof row.raw_results === 'string' ? row.raw_results : JSON.stringify(row.raw_results),
-        ]);
-      }
-      await new Promise<void>((resolve, reject) => {
-        db.run('COMMIT', (err: Error | null) => (err ? reject(err) : resolve()));
-      });
-    } catch (insertErr) {
-      await new Promise<void>((resolve) => {
-        db.run('ROLLBACK', () => resolve());
-      });
-      throw insertErr;
-    }
+    await runTransaction(stmt, results.map(row => [
+      run_id, machine_name, model_name, mode,
+      row.category, row.score ?? null,
+      row.tasks_total ?? null, row.tasks_passed ?? null,
+      typeof row.raw_results === 'string' ? row.raw_results : JSON.stringify(row.raw_results),
+    ]));
 
     // If this run_id matches a pending trigger, mark it complete
     await runQuery(

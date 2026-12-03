@@ -4,13 +4,15 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, jest } from '@j
 
 process.env.DATABASE_PATH = ':memory:';
 
-const { initDatabase, runQuery } = await import('../../database/sqlite.js');
+const { initDatabase, closeDatabase, runQuery } = await import('../../database/sqlite.js');
 const { buildLocalPrompt, generateLocalProsCons } = await import(
   '../../services/catalogProsConsService.js'
 );
 const { getLocalProsCons } = await import('../../data/localProsConsRepo.js');
 
 let fetchMock: jest.Mock;
+
+afterAll(closeDatabase);
 
 beforeAll(async () => {
   await initDatabase();

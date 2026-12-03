@@ -4,7 +4,7 @@ import { describe, it, expect, jest, beforeAll, beforeEach, afterEach } from '@j
 
 process.env.DATABASE_PATH = ':memory:';
 
-const { initDatabase, runQuery, allQuery } = await import('../../database/sqlite.js');
+const { initDatabase, closeDatabase, runQuery, allQuery } = await import('../../database/sqlite.js');
 const {
   buildPrompt,
   parseProsCons,
@@ -14,6 +14,8 @@ const {
   generateBatchProsCons,
   isProsConsEnabled,
 } = await import('../../services/catalogProsConsService.js');
+
+afterAll(closeDatabase);
 
 beforeAll(async () => {
   await initDatabase();

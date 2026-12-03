@@ -3,22 +3,23 @@
 #
 # Multi-stage build for the Claude Usage Tracker backend.
 # Stage 1 compiles TypeScript and prunes dev-deps; stage 2 is the runtime.
-# Using Debian Bookworm (glibc 2.36) instead of Alpine to avoid musl issues
-# with sqlite3 native bindings.
-# NOTE: sqlite3 >= 6.0.1 prebuilt binaries require glibc 2.38+ (Bookworm
-# ships 2.36). We install build tools in stage 1 and compile sqlite3 from
-# source so the binary links against the container's glibc.
+# Debian Bookworm provides the glibc runtime for the native bindings.
+# better-sqlite3 ships its ARM64 and x64 binaries in the npm package.
 
 # ─── Stage 1: build ───
 FROM docker.io/library/node:22-bookworm-slim AS builder
 WORKDIR /app
-RUN apt-get update && apt-get install -y python3 make g++ && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
-RUN npm ci
-RUN npm rebuild sqlite3 --build-from-source
+# npm 10/11 still invoke node-gyp for better-sqlite3 during `npm ci` even
+# though the package ships prebuilt binaries and sets gypfile:false. The slim
+# builder has no Python/compiler, so skip lifecycle scripts and use the
+# bundled prebuilds. The smoke check below fails the build if they cannot load.
+RUN npm ci --ignore-scripts
 COPY tsconfig.json ./
 COPY src ./src
-RUN npm run build && npm prune --production
+RUN npm run build && npm prune --omit=dev \
+  && node -e "require('better-sqlite3')(':memory:').prepare('select 1').get()" \
+  && node -e "require('bcrypt').hashSync('x', 4)"
 
 # ─── Stage 2: runtime ───
 FROM docker.io/library/node:22-bookworm-slim

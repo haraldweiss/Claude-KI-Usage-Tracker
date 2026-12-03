@@ -4,13 +4,15 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, jest } from '@j
 
 process.env.DATABASE_PATH = ':memory:';
 
-const { initDatabase, runQuery, allQuery } = await import('../../database/sqlite.js');
+const { initDatabase, closeDatabase, runQuery, allQuery } = await import('../../database/sqlite.js');
 const { __clearCacheForTest } = await import('../../services/catalogService.js');
 const { refreshCuratedHfCache, isCacheEmpty } = await import(
   '../../services/catalogCacheRefresh.js'
 );
 
 let fetchMock: jest.Mock;
+
+afterAll(closeDatabase);
 
 beforeAll(async () => {
   await initDatabase();

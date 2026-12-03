@@ -14,9 +14,11 @@ process.env.COOKIE_PATH = '/';   // for supertest convenience (default cookie pa
 process.env.NODE_ENV = 'test';
 
 const { createApp } = await import('../../app.js');
-const { initDatabase } = await import('../../database/sqlite.js');
+const { initDatabase, closeDatabase } = await import('../../database/sqlite.js');
 
 const app = createApp();
+
+afterAll(closeDatabase);
 
 beforeAll(async () => { await initDatabase(); });
 

@@ -27,7 +27,7 @@ If `user.email` is unset, empty, or fake — **stop, fix it, then proceed**.
   6. `chatgpt.com/settings/usage?tab=overview` — ChatGPT Pro/Plus Codex usage (added 2026-06-22; URL updated 2026-10-06)
   7. `platform.openai.com/usage` — OpenAI API month-to-date spend (added 2026-06-22)
   8. `openrouter.ai/credits` — OpenRouter credits balance + 30-day activity usage (added 2026-07-23)
-- Three components: **backend** (Express 5 + SQLite3), **frontend** (React + Vite + Recharts), **extension** (Chrome MV3 + 4 Browser-Varianten: Edge, Opera, Firefox, Pale Moon)
+- Three components: **backend** (Express 5 + SQLite), **frontend** (React + Vite + Recharts), **extension** (Chrome MV3 + 4 Browser-Varianten: Edge, Opera, Firefox, Pale Moon)
 - **Express 5 migration (2026-09-08):** Upgraded from Express 4.22.2 → 5.2.1 via Dependabot PR #22. Code uses standard patterns (Router, res.json/status/send, bodyParser.json/urlencoded) — no breaking changes encountered. body-parser also bumped 1.20.6 → 2.3.0 (now uses static exports, improved ESM compatibility). qs bumped 6.15.3 → 6.16.0 (fixes array-limit bypass).
 - Hosted at `https://wolfinisoftware.de/claudetracker/` with magic-link auth + API tokens
 - Default branch: `main`, remote: `github.com:haraldweiss/Claude-KI-Usage-Tracker`
@@ -67,7 +67,7 @@ If `user.email` is unset, empty, or fake — **stop, fix it, then proceed**.
 ### 3.1 Port / process / log
 - Backend runs on **port 3001** (not 3000 — past confusion lost 30 min of debugging).
 - Logs live in `/var/log/claudetracker-backend.log` (not journal).
-- After every `npm ci`: `npm rebuild sqlite3 --build-from-source` — the prebuilt binary demands glibc 2.38, VPS has older. Skip = crashes on boot.
+- Run dependency installs on the target architecture. The pinned `better-sqlite3` release ships native binaries, including Linux ARM64 for the Debian Bookworm runtime. npm 10/11 still attempt a node-gyp rebuild during `npm ci`; container builds without a compiler must use `npm ci --ignore-scripts` and verify the prebuilds load (the Dockerfile does both).
 
 ### 3.2 Scraper resilience
 - Extension scrapers in `extension/background-scraper-*.js` are **best-effort**: claude.ai and opencode.ai layouts change without warning. When they break:
@@ -116,13 +116,12 @@ If `user.email` is unset, empty, or fake — **stop, fix it, then proceed**.
 
 ---
 
-### 3.8 SQLite: WAL + busy_timeout sind Pflicht (node-sqlite3-Defaults sind gefährlich)
+### 3.8 SQLite connection and worker lifecycle
 
-- `node-sqlite3` öffnet die DB mit **`journal_mode=delete` und Busy-Timeout 0**. Dieselbe Datei wird von **zwei** Prozessen beschrieben — dem API-Container (`node dist/server.js`, UID 1000 `node`) **und** dem Host-Agent `/opt/ki-usage-tracker/benchmark/agent.js` (UID 1000 `opc` = dieselbe UID) — während das Dashboard liest. Ohne Pragmas blockiert ein Leser alle Schreiber, und der zweite Schreiber verliert seinen Request mit `SQLITE_BUSY` (kein Retry).
-- Deshalb setzt **`backend/src/database/sqlite.ts::applyConnectionPragmas()`** pro Verbindung `journal_mode=WAL`, `busy_timeout=10000`, `synchronous=NORMAL` (+ `foreign_keys=ON`). **Nicht entfernen**; jede neue direkte `sqlite3.Database(...)`-Verbindung im Code muss diese Helper aufrufen.
-- Beim Start muss im Log `[db] journal_mode=wal busy_timeout=10000 synchronous=NORMAL` erscheinen — fehlt die Zeile, läuft ein alter Build (`docker logs --since 5m ki-usage-tracker | grep '\[db\]'`).
-- DB-Hygiene-Check (jederzeit gefahrlos): `sqlite3`-Pragmas + `integrity_check` wie in `tests/unit/sqlitePragmas.test.ts`; `PRAGMA journal_mode=WAL` ist **datenbankweit persistent**, `busy_timeout` pro Verbindung.
-- Verwandt: §3.7 (Tests/CI) — neue Pragmas/Tests müssen die Suite grün halten (`npm test` → aktuell 39 Suites / 312 Tests).
+- The worker in `backend/src/database/sqliteWorker.ts` owns the connection. Preserve `DATABASE_PATH`, `journal_mode=WAL`, `busy_timeout=10000`, `synchronous=NORMAL` and `foreign_keys=ON`. A competing writer can wait for its lock while HTTP requests still use the main event loop.
+- The API uses the Promise helpers in `backend/src/database/sqlite.ts`. Benchmark submissions use `runTransaction()` so their inserts are queued and committed together. Tests that open the database should await `closeDatabase()` at teardown.
+- On startup, check `[db] journal_mode=wal busy_timeout=10000 synchronous=NORMAL`. `journal_mode` is persistent for a database file; the other settings are per connection. For integrity and connection checks, use the public helpers as exercised by `backend/src/__tests__/unit/sqlitePragmas.test.ts`.
+- Test the compiled `dist/database/sqliteWorker.js` in the same Node 22 runtime and architecture as the target container. Source-mode tests use the current Node 22 LTS runtime's built-in TypeScript stripping.
 
 ---
 
@@ -195,7 +194,7 @@ If a sibling repo is touched in the same session (`wolfini_de_web`, `ai-provider
 | Frontend type-check | `cd frontend && npm run type-check` |
 | Extension | load `extension/` unpacked in Chrome |
 | Production logs | `/var/log/claudetracker-backend.log` on VPS |
-| SQLite rebuild | `cd backend && npm rebuild sqlite3 --build-from-source` |
+| SQLite connection checks | `cd backend && npm test -- --runInBand sqlitePragmas.test.ts sqliteWorkerConnection.test.ts` |
 | Magic link mail | requires SPF + DKIM + DMARC on sender |
 | Pricing fallback | `backend/src/data/pricing-fallback.ts` |
 | OpenCode Go scraper | `extension/background.js::opencodeGoSync()` |
@@ -7332,3 +7331,11 @@ Related secret-safety CI changes: [wolfini_de_web](https://github.com/haraldweis
 
 See `docs/security-maintenance-2026-12-02.md` for exact candidate versions,
 validation, regeneration decisions and any upstream compatibility hold.
+
+### 2026-12-03 — SQLite dependency migration
+
+- Replaced archived `sqlite3` with `better-sqlite3@13.2.0`, removing its Node-gyp and tar dependency chain. The Docker build uses the bundled native binary. Keep this release pinned until a replacement has passed the ARM64 runtime, current-database and rollback checks.
+- npm 10/11 ignores `better-sqlite3`'s `gypfile:false` during `npm ci` and runs node-gyp anyway. The slim builder has no compiler, so it installs with `--ignore-scripts` and then requires the SQLite and bcrypt prebuilds as a build-time smoke check. A plain `npm ci` on a machine with build tools compiles instead and does not exercise the shipped prebuild path.
+- The database worker preserves the file format and application SQL. Two usage indexes now run after their existing column additions so startup also works on older databases. Parallel startup calls share the migration run. Concurrent benchmark requests use independent transactions and roll back failed batches.
+- Verified locally on Node 22.23.5 and npm 10.9.4: 321 backend, 126 frontend, and 5 scraper tests passed. Full and production npm audits for all three packages reported zero vulnerabilities. The compiled backend passed health, auth rejection, file integrity, graceful SIGINT, and startup-failure checks.
+- The storage and lifecycle tests use synthetic databases. Production upgrades should first verify integrity and opening a private backup with both current and previous builds. Preserve the existing database and rollback image during cutover.

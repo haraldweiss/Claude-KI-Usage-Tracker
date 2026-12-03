@@ -10,8 +10,7 @@ export interface LatestUploadRow {
 }
 
 export async function replaceLatestUploads(repos: string[]): Promise<void> {
-  // Atomic replacement: clear all, then insert new ordering.
-  // sqlite3's serialize ordering guarantees the DELETE finishes before INSERTs.
+  // Clear the previous ordering before inserting the new rows.
   const now = new Date().toISOString();
   await runQuery('DELETE FROM catalog_latest_uploads');
   for (let i = 0; i < repos.length; i++) {

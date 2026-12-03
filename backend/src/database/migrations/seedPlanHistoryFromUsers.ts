@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // © 2026 Harald Weiss
 import { runQuery } from '../sqlite.js';
+import type { SqliteWorkerConnection } from '../sqliteWorkerConnection.js';
 
 /**
  * One-time backfill: for every user that has a plan_name set but no
  * plan_history entry yet, create a seed entry effective from their
  * users.created_at date. Idempotent — safe to run on every startup.
  */
-export async function seedPlanHistoryFromUsers(): Promise<void> {
-  await runQuery(
+export async function seedPlanHistoryFromUsers(
+  database: Pick<SqliteWorkerConnection, 'run'> = { run: runQuery }
+): Promise<void> {
+  await database.run(
     `INSERT INTO plan_history (user_id, plan_name, effective_from, source, note)
      SELECT u.id,
             u.plan_name,

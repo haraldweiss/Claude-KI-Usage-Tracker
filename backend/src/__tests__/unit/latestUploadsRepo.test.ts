@@ -4,10 +4,12 @@ import { describe, it, expect, beforeAll, afterEach } from '@jest/globals';
 
 process.env.DATABASE_PATH = ':memory:';
 
-const { initDatabase, runQuery } = await import('../../database/sqlite.js');
+const { initDatabase, closeDatabase, runQuery } = await import('../../database/sqlite.js');
 const { replaceLatestUploads, listLatestUploads, isLatestUploadsEmpty } = await import(
   '../../data/latestUploadsRepo.js'
 );
+
+afterAll(closeDatabase);
 
 beforeAll(async () => {
   await initDatabase();

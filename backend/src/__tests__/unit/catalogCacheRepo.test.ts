@@ -4,7 +4,7 @@ import { describe, it, expect, beforeAll, afterEach } from '@jest/globals';
 
 process.env.DATABASE_PATH = ':memory:';
 
-const { initDatabase, runQuery } = await import('../../database/sqlite.js');
+const { initDatabase, closeDatabase, runQuery } = await import('../../database/sqlite.js');
 const {
   upsertCardCache,
   recordCacheError,
@@ -22,6 +22,8 @@ const sampleCard = {
   default_quant: 'Q4_K_M',
   ollama_command: 'ollama run hf.co/bartowski/X-GGUF:Q4_K_M',
 };
+
+afterAll(closeDatabase);
 
 beforeAll(async () => {
   await initDatabase();

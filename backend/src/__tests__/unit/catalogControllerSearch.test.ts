@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // © 2026 Harald Weiss
 import { describe, it, expect, beforeAll, beforeEach, afterEach, jest } from '@jest/globals';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { Request, Response } from 'express';
 
 process.env.DATABASE_PATH = ':memory:';
 
-const { initDatabase, runQuery, allQuery } = await import('../../database/sqlite.js');
+const { initDatabase, closeDatabase, runQuery, getQuery, allQuery } = await import('../../database/sqlite.js');
 const { __clearCacheForTest } = await import('../../services/catalogService.js');
 const { getSearch } = await import('../../controllers/catalogController.js');
 
 let fetchMock: jest.Mock;
+
+afterAll(closeDatabase);
 
 beforeAll(async () => {
   await initDatabase();
@@ -55,6 +58,8 @@ describe('catalog search: pros/cons integration', () => {
   it('returns search results within 500ms (no synchronous LLM call)', async () => {
     process.env.CATALOG_LLM_URL = 'http://pool.test';
     process.env.CATALOG_LLM_TOKEN = 'tok';
+    let releaseLlm: () => void = () => undefined;
+    const llmBlocked = new Promise<void>(resolve => { releaseLlm = resolve; });
     fetchMock.mockImplementation(async (url: string) => {
       const u = String(url);
       if (u.includes('huggingface.co/api/models?')) {
@@ -65,9 +70,8 @@ describe('catalog search: pros/cons integration', () => {
           ],
         };
       }
-      // LLM call would take 20s in reality, but we delay 1s to verify it's NOT awaited.
       if (u.includes('/v1/chat/completions')) {
-        await new Promise((r) => setTimeout(r, 1000));
+        await llmBlocked;
         return {
           ok: true,
           json: async () => ({
@@ -79,15 +83,28 @@ describe('catalog search: pros/cons integration', () => {
     });
 
     const ref = fakeRes();
-    const start = Date.now();
-    await getSearch(fakeReq({ q: 'test' }), ref.res);
-    const elapsed = Date.now() - start;
+    const response = getSearch(fakeReq({ q: 'test' }), ref.res);
+    try {
+      const completed = await Promise.race([response.then(() => true), delay(500, false, { ref: false })]);
+      expect(completed).toBe(true);
+      expect(ref.status).toBe(200);
+      const body = ref.jsonBody as { results: Array<{ repo: string }> };
+      expect(body.results).toHaveLength(1);
+      expect(body.results[0]!.repo).toBe('bartowski/X-GGUF');
+    } finally {
+      releaseLlm();
+    }
+    await response;
 
-    expect(ref.status).toBe(200);
-    expect(elapsed).toBeLessThan(500);
-    const body = ref.jsonBody as { results: Array<{ repo: string }> };
-    expect(body.results).toHaveLength(1);
-    expect(body.results[0]!.repo).toBe('bartowski/X-GGUF');
+    // Wait for the background write before clearing the fixture and closing SQLite.
+    let cached: { data_json: string } | undefined;
+    for (let attempt = 0; attempt < 50 && !cached; attempt++) {
+      cached = await getQuery<{ data_json: string }>(
+        'SELECT data_json FROM catalog_hf_cache WHERE repo = ?', ['bartowski/X-GGUF'],
+      );
+      if (!cached) await delay(10);
+    }
+    expect(cached).toBeDefined();
   });
 
   it('merges cached pros/cons into search results when present', async () => {

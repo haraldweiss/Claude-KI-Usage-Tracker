@@ -7339,3 +7339,13 @@ validation, regeneration decisions and any upstream compatibility hold.
 - The database worker preserves the file format and application SQL. Two usage indexes now run after their existing column additions so startup also works on older databases. Parallel startup calls share the migration run. Concurrent benchmark requests use independent transactions and roll back failed batches.
 - Verified locally on Node 22.23.5 and npm 10.9.4: 321 backend, 126 frontend, and 5 scraper tests passed. Full and production npm audits for all three packages reported zero vulnerabilities. The compiled backend passed health, auth rejection, file integrity, graceful SIGINT, and startup-failure checks.
 - The storage and lifecycle tests use synthetic databases. Production upgrades should first verify integrity and opening a private backup with both current and previous builds. Preserve the existing database and rollback image during cutover.
+
+### 2026-12-07 — Verified frontend dependency rollout
+
+Frontend source f6882eb was rebuilt with the pinned native Node24 adapter and
+published after lint/type-check/126 tests/build passed. Public entry/assets match
+the build; the backend container remained unchanged and healthy. The verified
+source baseline was adopted. Exact receipt, rollback path and sibling rollout:
+[docs/security-maintenance-2026-12-07.md](docs/security-maintenance-2026-12-07.md).
+Markdown-only handoff revisions do not need a runtime rebuild when the compared
+runtime inputs and deployed bytes remain unchanged.

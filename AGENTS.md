@@ -7349,3 +7349,8 @@ source baseline was adopted. Exact receipt, rollback path and sibling rollout:
 [docs/security-maintenance-2026-12-07.md](docs/security-maintenance-2026-12-07.md).
 Markdown-only handoff revisions do not need a runtime rebuild when the compared
 runtime inputs and deployed bytes remain unchanged.
+
+### 2026-12-09 — Scheduler typings cleanup
+
+- node-cron 4.6.0 exports its own ESM/CJS TypeScript declarations. Removed the obsolete @types/node-cron 3 package instead of adopting Dependabot #168's deprecated 4.6 stub; keep scheduler types supplied by the runtime package.
+- Backend type-check, lint (3 existing warnings), 41 suites / 322 tests and build passed; frontend type-check/lint/build and 126 tests plus 5 scraper tests/build passed with the reviewed globals 17.15 and Playwright 1.65.2 updates. Backend production dependency tree is unchanged by the typings removal.

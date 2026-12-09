@@ -7354,3 +7354,15 @@ runtime inputs and deployed bytes remain unchanged.
 
 - node-cron 4.6.0 exports its own ESM/CJS TypeScript declarations. Removed the obsolete @types/node-cron 3 package instead of adopting Dependabot #168's deprecated 4.6 stub; keep scheduler types supplied by the runtime package.
 - Backend type-check, lint (3 existing warnings), 41 suites / 322 tests and build passed; frontend type-check/lint/build and 126 tests plus 5 scraper tests/build passed with the reviewed globals 17.15 and Playwright 1.65.2 updates. Backend production dependency tree is unchanged by the typings removal.
+
+### 2026-12-09 — Verified backend, frontend and scraper dependency rollout
+
+- Source 422ad346 rebuilt on Oracle: backend Nodemailer 10.6.3, frontend globals
+  17.15 and scraper Playwright 1.65.2 verified. Backend healthy/zero restarts;
+  frontend public bytes match native build; scraper synthetic browser launch
+  passed and original timer restored. Private rollback/evidence retained.
+- Scraper oneshot guards must require inactive/dead, zero MainPID/ControlPID and
+  no queued job after timer stop; is-active alone accepts executing oneshots.
+- Docker OomKillDisable null/false represents the same default; normalize both
+  sides for contract comparison before and after start, preserving other fields.
+- Details and recovery: [docs/security-maintenance-2026-12-09.md](docs/security-maintenance-2026-12-09.md).

@@ -7366,3 +7366,11 @@ runtime inputs and deployed bytes remain unchanged.
 - Docker OomKillDisable null/false represents the same default; normalize both
   sides for contract comparison before and after start, preserving other fields.
 - Details and recovery: [docs/security-maintenance-2026-12-09.md](docs/security-maintenance-2026-12-09.md).
+
+
+### 2026-12-15 — Reviewed dependency rollout across all three components
+
+- Source `65095b7d4aded27c42d1077ccf55d102213040a9`: compatible bot PRs #175–#181/#183–#186 plus independently reviewed Helmet 9 #182. Node 22.23.4 and existing middleware options are compatible. Backend 322 tests, frontend 126 tests, scraper 5 tests, types/lint/build and npm audits pass.
+- Native backend image `sha256:5917599297ff44ec73b661c0225ee3dd763ffaecc6fbaac4d54e3a2471a6333f` is healthy with zero restarts; isolated WAL/native-binding/health/Helmet canary passed. Existing env, data mounts, networking, identity and limits preserved. Three generated frontend files match public bytes.
+- Scraper upgraded to Playwright 1.66.0 with native Chromium launch check; exact inactive/dead/PID-zero guard while timer paused, original source and cookie symlink preserved, five installed tests pass, timer resumed. Old dependency tree/browser retained for rollback.
+- A separate VPS Monitor reboot during closeout preserved the verified backend image. Private SQLite/runtime/static/dependency backups and receipts: `/root/dependabot-20261215/`. Cross-project report: [maintenance evidence](https://github.com/haraldweiss/wolfini_de_web/blob/main/docs/security-review-2026-12-15.md).

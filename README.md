@@ -837,3 +837,8 @@ no published patch); do not apply incompatible major overrides or npm audit's
 suggested toolchain downgrades. Frontend production audit is clean; backend production audit reports 5 propagated high findings from that same picomatch advisory.
 
 Dependency maintenance: [2 December 2026 candidate evidence](docs/security-maintenance-2026-12-02.md).
+
+
+### Dependency maintenance — 15 December 2026
+
+Source `65095b7`: backend, frontend and Playwright scraper regenerated and verified. Deployment evidence and rollback paths are in the dated AGENTS.md handoff and [cross-project report](https://github.com/haraldweiss/wolfini_de_web/blob/main/docs/security-review-2026-12-15.md).

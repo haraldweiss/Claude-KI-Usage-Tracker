@@ -842,3 +842,11 @@ Dependency maintenance: [2 December 2026 candidate evidence](docs/security-maint
 ### Dependency maintenance — 15 December 2026
 
 Source `65095b7`: backend, frontend and Playwright scraper regenerated and verified. Deployment evidence and rollback paths are in the dated AGENTS.md handoff and [cross-project report](https://github.com/haraldweiss/wolfini_de_web/blob/main/docs/security-review-2026-12-15.md).
+
+
+### Agent instruction review — 17 December 2026
+
+The [agent handoff record](AGENTS.md) retains operational history, including
+unresolved work. Its June 2 workspace-discovery source links now use immutable
+GitHub commit permalinks. This documentation repair requires no application or
+extension rebuild.

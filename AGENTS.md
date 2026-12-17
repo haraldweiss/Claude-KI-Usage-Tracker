@@ -369,7 +369,7 @@ systemctl restart claudetracker-backend && sleep 5 && \
 ```
 Nur der Sync-Timestamp ist gesetzt. Weder `workspace_ids_cache` noch `workspace_discovery_last_run` existieren.
 
-**Das ist widersprüchlich:** Wenn Discovery 0 zurückgegeben hätte, würde [extension/background.js:868](extension/background.js:868) (`if (workspaces.length === 0) return { skipped: true }`) sofort returnen und KEINE Zeile posten. Es wurde aber eine gepostet → Discovery muss ≥1 Workspace geliefert haben → der `chrome.storage.local.set({ workspace_ids_cache, ... })` Block (Zeile 860-863) hätte laufen müssen.
+**Das ist widersprüchlich:** Wenn Discovery 0 zurückgegeben hätte, würde [extension/background.js:868](https://github.com/haraldweiss/Claude-KI-Usage-Tracker/blob/f84fb3bb825ee4bf6fd0514d067812fabbc8073d/extension/background.js#L868-L873) (`if (workspaces.length === 0) return { skipped: true }`) sofort returnen und KEINE Zeile posten. Es wurde aber eine gepostet → Discovery muss ≥1 Workspace geliefert haben → der `chrome.storage.local.set({ workspace_ids_cache, ... })` Block (Zeile 860-863) hätte laufen müssen.
 
 **Wahrscheinlichste Erklärung (zu verifizieren):** Der Sync von 17:09 lief noch mit dem **ALTEN Code** — User hat zwar `Aktualisieren` geklickt, aber der Sync wurde durch den Alarm-Scheduler (`CONSOLE_SYNC_ALARM`, 24h Cadence) parallel/davor getriggert. Old code schrieb nur `last_console_sync`. Wäre erklärbar wenn `wolfinisoftware_de` als Workspace-Spalte im Aggregat-Scrape rüberkam (alte URL `console.anthropic.com/settings/keys` → redirect platform.claude.com → Tabelle mit Workspace-Column).
 
@@ -384,7 +384,7 @@ Nur der Sync-Timestamp ist gesetzt. Weder `workspace_ids_cache` noch `workspace_
 5. **Erwartung:** Wenn discovery sauber läuft, alle 5 Workspaces gecached. Wenn nur 1-2 da sind → `openSwitcherAndReadOptions`/`clickOptionByName` Selektoren müssen getunt werden (base-ui-spezifisch); Diagnose über `discoveryErrors`-Feld im Sync-Result
 
 **Bekannte Edge-Cases im aktuellen Code (alle Theorie, ungetestet):**
-- Wenn Switcher-Trigger nicht gefunden wird → Fallback auf `[{ id: activeId, name: 'Default' }]` ([extension/background.js:719](extension/background.js:719)). Diskutabel: könnte stillen Daten-Verlust kaschieren, wenn der User tatsächlich mehrere Workspaces hat aber unser Selektor versagt — User sieht dann nur "Default" und denkt alles ist gut.
+- Wenn Switcher-Trigger nicht gefunden wird → Fallback auf `[{ id: activeId, name: 'Default' }]` ([extension/background.js:719](https://github.com/haraldweiss/Claude-KI-Usage-Tracker/blob/f84fb3bb825ee4bf6fd0514d067812fabbc8073d/extension/background.js#L734-L739)). Diskutabel: könnte stillen Daten-Verlust kaschieren, wenn der User tatsächlich mehrere Workspaces hat aber unser Selektor versagt — User sieht dann nur "Default" und denkt alles ist gut.
 - "Lädt..." / "Loading" Einträge im API-Keys-Detail aus claudeCodeSync sind ein **separates Problem** (Race-Condition beim claude-code/usage scrape), kein Workspace-Discovery-Issue.
 - `chrome.tabs.query` nutzt jetzt `${WORKSPACE_KEYS_PREFIX}*` als Pattern. Wenn der User aktiv auf `/workspaces/<id>/cost` ist (nicht /settings/), greift der Reuse nicht und wir öffnen einen neuen Tab. Akzeptabel.
 
@@ -7374,3 +7374,16 @@ runtime inputs and deployed bytes remain unchanged.
 - Native backend image `sha256:5917599297ff44ec73b661c0225ee3dd763ffaecc6fbaac4d54e3a2471a6333f` is healthy with zero restarts; isolated WAL/native-binding/health/Helmet canary passed. Existing env, data mounts, networking, identity and limits preserved. Three generated frontend files match public bytes.
 - Scraper upgraded to Playwright 1.66.0 with native Chromium launch check; exact inactive/dead/PID-zero guard while timer paused, original source and cookie symlink preserved, five installed tests pass, timer resumed. Old dependency tree/browser retained for rollback.
 - A separate VPS Monitor reboot during closeout preserved the verified backend image. Private SQLite/runtime/static/dependency backups and receipts: `/root/dependabot-20261215/`. Cross-project report: [maintenance evidence](https://github.com/haraldweiss/wolfini_de_web/blob/main/docs/security-review-2026-12-15.md).
+
+
+### 2026-12-17 — Agent instruction review: preserve handoffs, repair source links
+
+- Reviewed the generated report in PR #188. Old entries and repeated quota
+  warning headings are historical records; no archival or text deletion is
+  approved by this review. Keep unresolved work and operational lessons.
+- Repaired two editor-style `file:line` Markdown destinations in the June 2
+  workspace-discovery handoff. They now point to the immutable source snapshot
+  immediately before `f257735`; the fallback block is at lines 734–739 there.
+  Original visible labels, prose and dates remain unchanged.
+- Verification: historical Git blob/line targets, preserved-prose comparison and
+  `git diff --check`. Documentation only; no app or extension rebuild is needed.

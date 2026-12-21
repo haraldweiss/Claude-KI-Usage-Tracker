@@ -28,7 +28,7 @@
     "express-validator": "^7.0.0",
     "helmet": "^9.0.0",
     "node-cron": "^4.6.0",
-    "nodemailer": "^10.6.6",
+    "nodemailer": "^10.6.7",
     "pino": "^10.4.0"
   },
   "devDependencies": {

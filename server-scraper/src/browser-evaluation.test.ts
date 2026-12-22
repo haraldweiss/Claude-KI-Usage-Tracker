@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import ts from 'typescript';
+import ts from 'typescript-api';
 import { transformSync } from 'esbuild';
 import { parseUsageNumber } from './usage-parsers.js';
 

@@ -850,3 +850,10 @@ The [agent handoff record](AGENTS.md) retains operational history, including
 unresolved work. Its June 2 workspace-discovery source links now use immutable
 GitHub commit permalinks. This documentation repair requires no application or
 extension rebuild.
+
+
+Scraper dependency maintenance (2026-12-22): TypeScript 7.1.2 compiles the
+server scraper. Its AST-based regression tests retain the TypeScript 5.9 API
+through the development-only `typescript-api` alias; keep both compiler roles
+when installing dependencies. Existing frontend/backend lint compatibility
+bounds remain. See [the maintenance report](https://github.com/haraldweiss/wolfini_de_web/blob/main/docs/security-maintenance-2026-12-22.md).

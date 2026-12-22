@@ -7387,3 +7387,17 @@ runtime inputs and deployed bytes remain unchanged.
   Original visible labels, prose and dates remain unchanged.
 - Verification: historical Git blob/line targets, preserved-prose comparison and
   `git diff --check`. Documentation only; no app or extension rebuild is needed.
+
+
+### 2026-12-22 — Scraper native TypeScript 7 compatibility
+
+- Dependabot #190 alone failed three browser-serialization tests because
+  TypeScript 7 no longer ships the compiler AST API, and its compiler needs
+  explicit Node ambient types. Preserve every existing AST assertion.
+- Scraper builds use TypeScript 7.1.2 with `types: ["node"]`; the tests use a
+  development-only `typescript-api` alias for the compatible 5.9.3 compiler API.
+  Runtime scrapes continue through tsx. Backend/frontend TypeScript major
+  upgrades remain blocked on their lint/test peer requirements.
+- Fresh isolated npm ci, all five scraper tests and build pass on macOS and
+  Oracle. Native deployment/rollback receipts are in the sibling maintenance
+  report docs/security-maintenance-2026-12-22.md in wolfini_de_web.

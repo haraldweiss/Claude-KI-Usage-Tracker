@@ -7401,3 +7401,21 @@ runtime inputs and deployed bytes remain unchanged.
 - Fresh isolated npm ci, all five scraper tests and build pass on macOS and
   Oracle. Native deployment/rollback receipts are in the sibling maintenance
   report docs/security-maintenance-2026-12-22.md in wolfini_de_web.
+
+
+### 2026-12-22 — Remaining compiler proposals resolved
+
+- Supersedes standalone backend #202 / frontend #203 using Microsoft's
+  supported side-by-side arrangement: TypeScript 7.1.2 native compiler and
+  `typescript` alias to @typescript/typescript6 6.0.2 (actual API6.0.3).
+  ESLint and ts-jest keep their supported compiler API; no force/legacy peer
+  installation or diagnostics suppression. npm scripts/CI choose native7
+  explicitly; bare tsc is ambiguous because API tooling can expose tsc too.
+- Backend removes unsupported node10 resolution/deprecation flag, uses
+  bundler resolution with existing ES2020 ESM output, and declares Node/Jest
+  ambient types. All322/126 tests, lint, type checks and builds pass.
+- Production graphs remain identical. Frontend3 files byte-identical; backend
+  emitted output changes and its native image is rebuilt/verified through the
+  established runtime-preserving transaction. Scraper source remains unchanged.
+- Final native/runtime evidence and six-proposal dispositions are recorded in
+  wolfini_de_web docs/dependency-unblock-2026-12-22.md.

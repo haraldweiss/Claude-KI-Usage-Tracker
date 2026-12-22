@@ -857,3 +857,10 @@ server scraper. Its AST-based regression tests retain the TypeScript 5.9 API
 through the development-only `typescript-api` alias; keep both compiler roles
 when installing dependencies. Existing frontend/backend lint compatibility
 bounds remain. See [the maintenance report](https://github.com/haraldweiss/wolfini_de_web/blob/main/docs/security-maintenance-2026-12-22.md).
+
+
+Compiler tooling (2026-12-22): backend/frontend builds and type checks use native
+TypeScript7.1.2 explicitly. ESLint/ts-jest use the supported TypeScript6 API via
+`typescript: npm:@typescript/typescript6`; keep both packages. Use npm scripts
+instead of bare tsc. Backend resolution is bundler with unchanged ES2020 ESM
+output. [Migration and regeneration evidence](https://github.com/haraldweiss/wolfini_de_web/blob/main/docs/dependency-unblock-2026-12-22.md).

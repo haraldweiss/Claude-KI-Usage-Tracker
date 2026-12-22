@@ -13,7 +13,7 @@
     "login:opencode": "tsx src/login.ts opencode-go",
     "login:zai": "tsx src/login.ts zai",
     "test": "node --import tsx --test src/*.test.ts",
-    "build": "tsc && node -e \"require('node:fs').copyFileSync('src/scrapers/usage-parser-codex.cjs','dist/scrapers/usage-parser-codex.cjs')\""
+    "build": "node node_modules/typescript/bin/tsc && node -e \"require('node:fs').copyFileSync('src/scrapers/usage-parser-codex.cjs','dist/scrapers/usage-parser-codex.cjs')\""
   },
   "dependencies": {
     "playwright": "^1.66.1",

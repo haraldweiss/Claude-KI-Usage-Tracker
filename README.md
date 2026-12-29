@@ -798,10 +798,24 @@ both compiler packages export a `tsc` binary. Unused backend Babel presets have
 been removed; ts-jest remains the actual test transform. Recharts 3 is migrated in PR #106;
 the tooltip now uses `labelStyle`, and real chart rendering is verified.
 
-The owner-approved ruleset exception matches only `refs/heads/dependabot/**/*`,
-allowing Dependabot to rebase its nested branches. Main and all ordinary branches
-retain deletion and force-push protection. GitHub's effective branch rules and
-actual subsequent Dependabot rebases were verified after this change.
+The November ruleset repair and subsequent observed Dependabot rebases are
+recorded in [AGENTS.md](AGENTS.md#2026-11-10--dependabot-pr-review-and-nested-branch-rebase-repair).
+
+### Branch protection and Dependabot
+
+Verified 29 December 2026: the default branch is `main`.
+[Ruleset 16651604](https://github.com/haraldweiss/Claude-KI-Usage-Tracker/rules/16651604)
+is active with deletion and force-push (`non_fast_forward`) protection. It targets
+all branches (`~ALL`) except `refs/heads/dependabot/**/*`, including nested
+Dependabot branch names. `main`, ordinary feature branches and names such as
+`dependabot-lookalike/...` remain covered. This is a branch-name exclusion;
+there are no bypass actors or separate classic protection on `main`.
+
+[Dependabot configuration](.github/dependabot.yml) schedules weekly npm updates
+for the backend, frontend and server scraper, plus GitHub Actions updates.
+It omits `rebase-strategy`, retaining automatic rebasing; the narrow exclusion
+allows those branch rewrites without disabling the ruleset. The December check
+verified configuration and effective branch rules, without triggering a live rebase.
 
 ### Coding-agent credential safety (2026-11-09)
 
